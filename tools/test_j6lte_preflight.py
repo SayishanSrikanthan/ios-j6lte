@@ -54,6 +54,13 @@ def main():
         p.emit_config(values, target)
         body = target.read_text()
         assert '#define J6LTE_FB_PA 0xe0000000' in body, body
+        try:
+            p.emit_config(values, target)
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError('emit_config overwrote without --force')
+        p.emit_config(values, target, force=True)
     print('test OK: BOOT header, DTBH, FDT report and config emission')
 
 
