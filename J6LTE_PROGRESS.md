@@ -4,7 +4,7 @@ Rules for this file: a row becomes "done" only with a dated observation and an
 artifact/hash or a phone photo. Build success is not a boot; a kernel marker is
 not a userland; a process name in a log is not a drawn frame.
 
-Device: **SM-J600FN** (`j6lte`, Exynos 7870). Owner: ______________.
+Device: **SM-J600G/DS** (`j6lte`, Exynos 7870, dual SIM). RAM/storage variant: ______________ (confirm on device). Owner: ______________.
 Bootloader state: ______________. Stock BOOT hash: ______________.
 EFS/TWRP backup location (off phone, private): ______________.
 

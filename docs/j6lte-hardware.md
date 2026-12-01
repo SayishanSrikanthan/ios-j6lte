@@ -10,7 +10,7 @@ before use. Do not copy a donor phone's value into an ADT or header.
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Board | `samsung,j6lte`, SM-J600FN | public |
+| Board | `samsung,j6lte`; target **SM-J600G/DS** (dual SIM), sibling SM-J600FN | public |
 | SoC compatible | `samsung,exynos7870`, `samsung,armv8` | DT |
 | CPU | 8× `arm,cortex-a53`, cluster0 MPIDR `0..3`, cluster1 `0x100..0x103` | DT |
 | Boot cluster | cluster1 (`0x100..0x103`) in the downstream DTS; **confirm in live DTB** | DT |

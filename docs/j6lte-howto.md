@@ -2,8 +2,9 @@
 
 ## 1. Requirements
 
-* A **SM-J600FN** with an unlocked bootloader, a working TWRP/recovery, and a
-  complete backup (EFS, modem, persist, BOOT, RECOVERY, vbmeta).
+* A **SM-J600G/DS** (dual SIM; the `j6lte` board) with an unlocked bootloader,
+  a working TWRP/recovery, and a complete backup (EFS, modem, persist, BOOT,
+  RECOVERY, vbmeta).
 * A Linux host with Python 3, `aarch64-linux-gnu-gcc`, `mkbootimg`,
   `hfsprogs`/`apfs-fuse` and `img2simg`.
 * A GitHub account to run the macOS kernel build, and your own legally obtained

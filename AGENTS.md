@@ -1,4 +1,8 @@
-# Working on the J6LTE port (Galaxy J6 SM-J600FN, Exynos 7870)
+# Working on the J6LTE port (Galaxy J6 SM-J600G/DS, Exynos 7870)
+
+The target is the dual-SIM **SM-J600G/DS**; SM-J600FN is a single-SIM sibling on
+the same `j6lte` board. Board-level code is shared, but RAM/eMMC size and GPT
+layout must be read from the actual device — do not assume the sibling variant.
 
 Read `J6LTE_PROGRESS.md` and `docs/j6lte-bringup.md` first. Record new device
 evidence in `J6LTE_PROGRESS.md` and commit completed changes. Keep build

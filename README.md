@@ -1,4 +1,4 @@
-# iOS 16 bring-up on the Samsung Galaxy J6 (SM-J600FN / `j6lte`)
+# iOS 16 bring-up on the Samsung Galaxy J6 (SM-J600G/DS / `j6lte`)
 
 > **STATUS: PRE-BOOT BRING-UP SCAFFOLD. This is NOT a working iOS ROM and no
 > device boot is claimed.** It collects the donor work, the J6 board
@@ -17,12 +17,12 @@ This repository follows the Samsung/Exynos path instead.
 
 | Item | Value |
 | --- | --- |
-| Model | Galaxy J6, **SM-J600FN** (international); board codename `j6lte` |
+| Model | Galaxy J6, **SM-J600G/DS** (dual SIM — the target device); board codename `j6lte`. The single-SIM SM-J600FN is a sibling on the same board. |
 | SoC | Exynos 7870 Octa (14 nm) |
 | CPU | 8× Cortex-A53 @ up to 1.6 GHz, two clusters of four (MPIDR `0..3`, `0x100..0x103`) |
 | ISA | ARMv8-A, **4 KiB pages**, no pointer authentication, no LSE atomics |
 | GPU | ARM Mali-T830 MP1 @ 700 MHz |
-| RAM | 3 GB LPDDR3-933 (SM-J600FN configuration) |
+| RAM | LPDDR3-933; 2/3 GB with 32 GB eMMC or 4 GB with 64 GB — confirm your variant on device |
 | Storage | 32 GB eMMC 5.1 |
 | Display | 5.6" Super AMOLED, 720×1480, 18.5:9 |
 | Other | Rear fingerprint, 13 MP / 8 MP cameras, 3000 mAh battery |
