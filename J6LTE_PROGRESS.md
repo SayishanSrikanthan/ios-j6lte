@@ -1,0 +1,53 @@
+# J6LTE evidence ledger
+
+Rules for this file: a row becomes "done" only with a dated observation and an
+artifact/hash or a phone photo. Build success is not a boot; a kernel marker is
+not a userland; a process name in a log is not a drawn frame.
+
+Device: **SM-J600FN** (`j6lte`, Exynos 7870). Owner: ______________.
+Bootloader state: ______________. Stock BOOT hash: ______________.
+EFS/TWRP backup location (off phone, private): ______________.
+
+## Phase 0 — host preparation (no device write)
+
+| # | Step | Expected evidence | Status |
+| --- | --- | --- | --- |
+| 0.1 | Back up EFS, modem, persist, BOOT, RECOVERY, vbmeta | hashes + private path | pending |
+| 0.2 | Extract stock BOOT/DTBH; run `j6lte-preflight.py --report` | report with this phone's DTB values | pending |
+| 0.3 | Confirm 4 KiB granules (TGran4 present, TGran16 absent) | EL1 `ID_AA64MMFR0_EL1` capture | pending |
+| 0.4 | Emit private `j6lte_config.h` | file outside Git | pending |
+| 0.5 | Read GPT: partition numbers/sizes for BOOT, SYSTEM, USERDATA | sector ranges + CRCs | pending |
+
+## Phase 1 — entry
+
+| # | Step | Expected evidence | Status |
+| --- | --- | --- | --- |
+| 1.1 | 4 KiB MMU probe in Samsung BOOT | ramoops/TWRP last_kmsg result code | pending |
+| 1.2 | Loader reaches XNU physical entry | `J6XNU1` marker in reserved log RAM | pending |
+| 1.3 | Early C/`kprintf` text on DECON scanout | photo of coloured rows + text | pending |
+| 1.4 | GICv2 + 26 MHz timer stable | periodic console ticks, no panic | pending |
+
+## Phase 2 — storage
+
+| # | Step | Expected evidence | Status |
+| --- | --- | --- | --- |
+| 2.1 | Read GPT LBA1 from eMMC `0x13540000` | `GPT LBA1 OK`, entry count | pending |
+| 2.2 | Mount read-only HFSX RAM disk | `hfs: mounted ...` | pending |
+| 2.3 | Select a persistent root partition | GPT range + explicit user approval | pending |
+| 2.4 | RW eMMC path | completed CMD24 + mount without panic | pending |
+
+## Phase 3 — userland
+
+| # | Step | Expected evidence | Status |
+| --- | --- | --- | --- |
+| 3.1 | `/sbin/launchd` exec | libignition message, PID 1 alive | pending |
+| 3.2 | dyld shared cache accepted on 4 KiB | `mount-phase-1` passed | pending |
+| 3.3 | daemons spawn without crash loop | log with backboardd/SpringBoard | pending |
+| 3.4 | display service + first frame | `disp0` nub, frame-present event, photo | pending |
+| 3.5 | touch + volume/power keys | HID event lines, photo of unlock | pending |
+
+## Claim log
+
+| Date | Claim | Evidence type | Artifact / hash | Verified by |
+| --- | --- | --- | --- | --- |
+| — | none yet | — | — | — |

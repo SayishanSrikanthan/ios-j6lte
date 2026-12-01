@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Offline check that the J6LTE board patch applies to the post-donor tree.
+
+Builds a minimal fixture with the exact context left by the herolte patch
+series and runs `git apply --check` on 0400. No device, no network.
+"""
+from pathlib import Path
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parent.parent
+PATCH = ROOT / 'xnu/patches/0400-j6lte-board-target.patch'
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding='utf-8')
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        tree = Path(tmp)
+        subprocess.run(['git', 'init', '-q'], cwd=tree, check=True)
+        write(tree / 'bsd/conf/Makefile.template', '\n'.join([
+            'CFLAGS+= -include meta_features.h -DDRIVER_PRIVATE \\',
+            'SFLAGS+= -include meta_features.h',
+            '',
+            '# This provider is built into SWEET; other boards use their normal kext.',
+            'ifneq ($(filter $(CURRENT_MACHINE_CONFIG),SWEET A5XELTE HEROLTE),)',
+            'SWEET_PTHREAD_ROOT = $(SRCROOT)/bsd/pthread/sweet_libpthread',
+            'SWEET_PTHREAD_INC = -I$(SWEET_PTHREAD_ROOT) -I$(SWEET_PTHREAD_ROOT)/private -I$(SWEET_PTHREAD_ROOT)/include',
+            'sweet_pthread_init.o_INCFLAGS = $(SWEET_PTHREAD_INC)',
+            '',
+        ]))
+        write(tree / 'libkern/conf/Makefile.template', '\n'.join([
+            'CFLAGS+= -include meta_features.h -DLIBKERN_KERNEL_PRIVATE -DOSALLOCDEBUG=1',
+            'SFLAGS+= -include meta_features.h',
+            '',
+            'ifneq ($(filter $(CURRENT_MACHINE_CONFIG),SWEET A5XELTE HEROLTE),)',
+            'SWEET_AES_ROOT = $(SRCROOT)/libkern/crypto/sweet_bearssl',
+            'SWEET_AES_INC = -I$(SWEET_AES_ROOT)/inc -I$(SWEET_AES_ROOT)/src',
+            'sweet_aes.o_INCFLAGS = $(SWEET_AES_INC)',
+            '',
+        ]))
+        lines = ['# filler'] * 400
+        def place(lineno, block):
+            for offset, text in enumerate(block):
+                lines[lineno - 1 + offset] = text
+        place(29, [
+            'SUPPORTED_ARM64_MACHINE_CONFIGS = NONE',
+            'else ifneq ($(findstring _host,$(RC_ProjectName)),)',
+            'SUPPORTED_ARM64_MACHINE_CONFIGS = NONE',
+            'else',
+            'SUPPORTED_ARM64_MACHINE_CONFIGS = BCM2837 T6000 T8101 T8103 VMAPPLE SWEET A5XELTE HEROLTE',
+            '',
+            'endif',
+            '',
+        ])
+        place(63, [
+            'MACHINE_FLAGS_ARM64_SWEET = -DARM64_BOARD_CONFIG_SWEET                -march=armv8.2-a+crypto',
+            'MACHINE_FLAGS_ARM64_A5XELTE = -DARM64_BOARD_CONFIG_A5XELTE            -mcpu=cortex-a53 -march=armv8-a+crypto',
+            '# Galaxy S7 (Exynos 8890) boots on a Cortex-A53 and reuses the A5XELTE port.',
+            'MACHINE_FLAGS_ARM64_HEROLTE = -DARM64_BOARD_CONFIG_A5XELTE -DARM64_BOARD_CONFIG_HEROLTE -mcpu=cortex-a53 -march=armv8-a+crypto',
+            '',
+            '',
+            '#',
+        ])
+        place(262, [
+            'export ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG := $(shell echo $(CURRENT_ARCH_CONFIG) | tr A-Z a-z)',
+            'ifneq ($(filter arm64,$(ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG)),)',
+            '# These generic ARMv8 targets do not use Apple\'s arm64e pointer authentication.',
+            'ifeq ($(filter $(CURRENT_MACHINE_CONFIG),SWEET A5XELTE HEROLTE),)',
+            'export ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG := arm64e',
+            'endif',
+            'endif',
+        ])
+        place(341, [
+            '# Exynos7580 uses 4 KiB pages: TTBR1 has a 39-bit range. The macOS',
+            '# ARM_LARGE_MEMORY link address at -2 TiB is outside that range. Keep this',
+            '# board inside the existing compact kernel VA layout instead.',
+            'ifneq ($(filter $(CURRENT_MACHINE_CONFIG),A5XELTE HEROLTE),)',
+            'LARGE_MEMORY_DEFINE=-UARM_LARGE_MEMORY',
+            'ARM64_PLKSEG_ADDR  =0xfffffff004004000',
+            'ARM64_LINK_ADDR    =0xfffffff007004000',
+        ])
+        write(tree / 'makedefs/MakeInc.def', '\n'.join(lines) + '\n')
+        write(tree / 'pexpert/pexpert/arm64/A5XELTE.h', '\n'.join([
+            '/* header */', '#ifndef _PEXPERT_ARM64_A5XELTE_H',
+            '#define _PEXPERT_ARM64_A5XELTE_H', '',
+            '/* Samsung Galaxy A5 (2016) */', '#define NO_MONITOR 1',
+            '#define NO_ECORE 1', '',
+            '#define A5XELTE 1',
+            '#define SWEET                         1',
+            '#define SWEET_SMP_MAX_CPUS            1',
+            '',
+            '/* Firmware scanout buffer and the earliest XNU marker (physical). */',
+            '#if defined(ARM64_BOARD_CONFIG_HEROLTE)',
+            '/* Galaxy S7 SM-G930F: S-Boot leaves DECON_F scanning out this buffer. */',
+            '#define HEROLTE                       1',
+            '#endif', '', '#endif', '',
+        ]))
+        check = subprocess.run(['git', 'apply', '--check', str(PATCH)],
+                               cwd=tree, capture_output=True, text=True)
+        assert check.returncode == 0, (check.stdout, check.stderr)
+        print('test OK: 0400 applies cleanly to the post-donor context')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,237 @@
+name: xnu-j6lte
+
+# Build-only workflow. It does not flash anything. The generated header values
+# below must come from your own phone's DTB (tools/j6lte-preflight.py); the
+# defaults are 0 and will compile but must never be flashed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      macos_version:
+        description: macOS release whose xnu to build (13.5 = xnu-8796, iOS 16 era)
+        default: "13.5"
+      kernel_config:
+        description: RELEASE / DEVELOPMENT / DEBUG
+        default: DEVELOPMENT
+      machine_config:
+        description: xnu MACHINE_CONFIG (J6LTE; A5XELTE/HEROLTE for comparison)
+        default: J6LTE
+      keep_going:
+        description: make -k (collect all compile errors in one run)
+        default: "true"
+      runner:
+        description: GitHub runner image (empty = macos-15-intel)
+        default: ""
+      dram_base:
+        description: isolated XNU DRAM base from the J6 DTB (hex)
+        default: "0x0"
+      dram_size:
+        description: size of that DRAM window (hex)
+        default: "0x0"
+      fb_base:
+        description: DECON scanout PA from the J6 DTB (hex)
+        default: "0x0"
+      fb_width:
+        description: panel width in pixels
+        default: "720"
+      fb_height:
+        description: panel height in pixels
+        default: "1480"
+      marker_pa:
+        description: reserved-RAM XNU marker PA (hex)
+        default: "0x0"
+      initrd_base:
+        description: chosen:linux,initrd-start (hex)
+        default: "0x0"
+      initrd_size:
+        description: initrd end minus start (hex)
+        default: "0x0"
+  push:
+    branches: [j6lte, main]
+    paths:
+      - "xnu/patches/**"
+      - ".github/workflows/xnu-j6lte.yml"
+
+concurrency:
+  group: xnu-j6lte-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DXB_REPO: https://github.com/blacktop/darwin-xnu-build
+  DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
+  MACOS_VERSION: ${{ inputs.macos_version || '13.5' }}
+  KERNEL_CONFIG: ${{ inputs.kernel_config || 'DEVELOPMENT' }}
+  MACHINE_CONFIG: ${{ inputs.machine_config || 'J6LTE' }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(inputs.runner && format('["{0}"]', inputs.runner) || '["macos-15-intel"]') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fill the private J6LTE config into patch 0400
+        env:
+          DRAM_BASE: ${{ inputs.dram_base || '0x0' }}
+          DRAM_SIZE: ${{ inputs.dram_size || '0x0' }}
+          FB_BASE: ${{ inputs.fb_base || '0x0' }}
+          FB_WIDTH: ${{ inputs.fb_width || '720' }}
+          FB_HEIGHT: ${{ inputs.fb_height || '1480' }}
+          MARKER_PA: ${{ inputs.marker_pa || '0x0' }}
+          INITRD_BASE: ${{ inputs.initrd_base || '0x0' }}
+          INITRD_SIZE: ${{ inputs.initrd_size || '0x0' }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path('xnu/patches/0400-j6lte-board-target.patch')
+          text = p.read_text(encoding='utf-8')
+          marker = '#error "J6LTE: generate pexpert/pexpert/arm64/j6lte_config.h with tools/j6lte-preflight.py --emit-config before building"'
+          assert ('+' + marker) in text, '0400 placeholder changed'
+          values = [
+              ('J6LTE_DRAM_BASE', os.environ['DRAM_BASE']),
+              ('J6LTE_DRAM_SIZE', os.environ['DRAM_SIZE']),
+              ('J6LTE_INITRD_BASE', os.environ['INITRD_BASE']),
+              ('J6LTE_INITRD_SIZE', os.environ['INITRD_SIZE']),
+              ('J6LTE_FB_PA', os.environ['FB_BASE']),
+              ('J6LTE_FB_WIDTH', os.environ['FB_WIDTH']),
+              ('J6LTE_FB_HEIGHT', os.environ['FB_HEIGHT']),
+              ('J6LTE_MARKER_PA', os.environ['MARKER_PA']),
+          ]
+          width = int(os.environ['FB_WIDTH'])
+          height = int(os.environ['FB_HEIGHT'])
+          values += [
+              ('J6LTE_FB_STRIDE', hex(width * 4)),
+              ('J6LTE_FB_BLOCKS', str((width * height * 4 + 0x1FFFFF) // 0x200000)),
+          ]
+          defines = '\n'.join('+#define %s %s' % kv for kv in values)
+          text = text.replace('+' + marker, defines)
+          text = text.replace('@@ -0,0 +1,6 @@', '@@ -0,0 +1,%d @@' % (5 + len(values)))
+          p.write_text(text, encoding='utf-8')
+          print('injected %d J6LTE config values' % len(values))
+          if any(v in ('0x0', '0') for k, v in values[:4]):
+              print('::warning title=J6LTE::zero-valued config is compile-only; never flash this kernel')
+          PY
+
+      - name: Fetch build script
+        run: |
+          git init -q dxb
+          git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
+          git -C dxb checkout -q FETCH_HEAD
+          cp xnu/patches/*.patch xnu/patches/*.sh dxb/patches/
+          python3 - dxb/build.sh "$MACHINE_CONFIG" <<'PY'
+          import sys
+          from pathlib import Path
+          path, config = Path(sys.argv[1]), sys.argv[2]
+          old = 'ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"'
+          if config in ('A5XELTE', 'HEROLTE', 'J6LTE'):
+              new = ('ARCHS="arm64" VALID_ARCHS="arm64" OTHER_CFLAGS="-mkernel -nostdinc '
+                     '-Wno-packed -mcpu=cortex-a53 -march=armv8-a+crypto"')
+          else:
+              new = 'ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"'
+          text = path.read_text()
+          assert text.count(old) == 1, 'darwin-xnu-build firehose line changed'
+          path.write_text(text.replace(old, new))
+          print('firehose:', new)
+          PY
+
+      - name: Deps
+        run: |
+          brew install jq gum bash cmake ninja
+          printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/xcodes >/dev/null
+          sudo chmod +x /usr/local/bin/xcodes
+          sw_vers
+          XC=$(ls -d /Applications/Xcode_15*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XC" ] || XC=$(ls -d /Applications/Xcode_*.app | sort -V | head -1)
+          echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - name: Build
+        working-directory: dxb
+        env:
+          MAKEFLAGS: ${{ inputs.keep_going == 'false' && '' || '-k' }}
+        run: |
+          set -o pipefail
+          bash build.sh 2>&1 | tee ../build.log
+
+      - name: Report build errors as annotations
+        if: always()
+        run: |
+          test -f build.log || exit 0
+          kernel="dxb/fakeroot/System/Library/Kernels/kernel.$(echo "$KERNEL_CONFIG" | tr A-Z a-z).$(echo "$MACHINE_CONFIG" | tr A-Z a-z)"
+          if [ -f "$kernel" ]; then echo "kernel built: $kernel"; exit 0; fi
+          python3 - build.log <<'PY'
+          import re, sys
+          lines = open(sys.argv[1], errors='replace').read().splitlines()
+          clean = [re.sub(r'\x1b\[[0-9;]*m', '', l) for l in lines]
+          cc = re.compile(r'(:\d+:\d+: (fatal )?error:|^ld: (?!warning)|Undefined symbols|clang: error|^make.*Error)')
+          hits = [l for l in clean if cc.search(l)]
+          for i, l in enumerate(clean):
+              if re.search(r':\d+:\d+: (fatal )?error:', l) and len(hits) < 40:
+                  hits.append('CONTEXT ' + ' | '.join(x[:200] for x in clean[i:i + 4]))
+          esc = lambda s: s.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+          for l in hits[:9]:
+              print('::error title=build::' + esc(l[:900]))
+          print('::error title=build log tail::' + esc('\n'.join(clean[-60:])[-30000:]))
+          PY
+          exit 1
+
+      - name: Package build tree for local compiles
+        if: always()
+        run: |
+          SDK=$(xcrun --sdk macosx --show-sdk-path)
+          mkdir -p sdk-kernel-platform
+          cp -R "$SDK/System/Library/Frameworks/Kernel.framework/Versions/A/PrivateHeaders/platform" sdk-kernel-platform/ || true
+          tar czf buildtree.tgz \
+            --exclude='*.o' --exclude='*.cpo' --exclude='*.a' --exclude='*.dSYM' --exclude='*.unstripped' \
+            --exclude='kernel.development.*' --exclude='.git' \
+            -C dxb build/xnu.obj fakeroot/usr/local/include xnu \
+            -C .. sdk-kernel-platform
+          ls -la buildtree.tgz
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xnu-j6lte-buildtree-${{ matrix.runner }}
+          path: buildtree.tgz
+          retention-days: 7
+
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out
+          cp -R dxb/fakeroot/System/Library/Kernels/. out/ 2>/dev/null || true
+          (cd out && shasum -a 256 kernel.* > SHA256SUMS) || true
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xnu-j6lte-kernel-${{ matrix.runner }}
+          path: out/
+          if-no-files-found: warn
+
+      - name: Check Cortex-A53 compatibility (no ARMv8.1 LSE atomics)
+        if: env.MACHINE_CONFIG == 'A5XELTE' || env.MACHINE_CONFIG == 'HEROLTE' || env.MACHINE_CONFIG == 'J6LTE'
+        run: |
+          kernel="out/kernel.$(echo "$KERNEL_CONFIG" | tr A-Z a-z).$(echo "$MACHINE_CONFIG" | tr A-Z a-z)"
+          test -f "$kernel"
+          xcrun llvm-objdump -d --no-show-raw-insn "$kernel" > lse-scan.txt
+          python3 - lse-scan.txt "$kernel" <<'PY'
+          import re, sys
+          lse = re.compile(r'\s(cas|casp|ldadd|ldclr|ldeor|ldset|ldsmax|ldsmin|ldumax|ldumin|stadd|stclr|steor|stset|stsmax|stsmin|stumax|stumin|swp)[a-z]*\s')
+          funcs = {}
+          for line in open(sys.argv[1], errors='replace'):
+              if lse.search(line):
+                  funcs[line.strip()] = funcs.get(line.strip(), 0) + 1
+          count = len(funcs)
+          print(f'LSE instructions in {sys.argv[2]}: {count}')
+          if count:
+              print('::error title=LSE in kernel::' + '\n'.join(list(funcs)[:20]).replace('%', '%25').replace('\n', '%0A'))
+              sys.exit(1)
+          PY
