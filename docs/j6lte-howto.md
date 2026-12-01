@@ -76,7 +76,8 @@ hashed stock BOOT back.
 ## 7. Read the log
 
 ```sh
-python3 tools/j6lte-log-pull.py /private/path/boot-log.txt
+python3 tools/j6lte-log-pull.py /private/path/boot-log.txt \
+    --partition /dev/block/mmcblk0pNN
 ```
 
 Run from TWRP with adb root; the helper reads a bounded sector range from the

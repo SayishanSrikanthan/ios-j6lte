@@ -63,6 +63,7 @@ python3 tools/j6lte-preflight.py --self-test
 python3 tools/j6lte-preflight.py dtb/boot.img --report docs/j6lte-hardware-report.txt
 python3 tools/j6lte-preflight.py dtb/boot.img --emit-config   # private, gitignored
 python3 tools/mkadt_j6lte.py shim/out/j6lte.adt --dram-base ... --dram-size ...
+python3 tools/test_all_j6lte.py          # offline checks; no device needed
 ```
 
 See [`docs/j6lte-bringup.md`](docs/j6lte-bringup.md) for the staged plan and
