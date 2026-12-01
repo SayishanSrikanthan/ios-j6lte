@@ -1,0 +1,30 @@
+diff --git a/bsd/dev/a5xelte_keys.c b/bsd/dev/a5xelte_keys.c
+--- a/bsd/dev/a5xelte_keys.c
++++ b/bsd/dev/a5xelte_keys.c
+@@ -100,4 +100,10 @@
+ 	thread_t thread;
+ 	int enabled = 1;
++#if defined(ARM64_BOARD_CONFIG_J6LTE)
++	/* Exynos 7870 GPIO/ALIVE wiring differs: keep the A5 probe disabled
++	 * until the J6 keys are ported from its own DTB. */
++	printf("J6LTE: skipping A5XELTE key probe\n");
++	return;
++#endif
+ 	if (a5_keys_started) {
+ 		return;
+diff --git a/bsd/dev/a5xelte_touch.c b/bsd/dev/a5xelte_touch.c
+--- a/bsd/dev/a5xelte_touch.c
++++ b/bsd/dev/a5xelte_touch.c
+@@ -74,6 +74,12 @@
+ void
+ a5xelte_touch_probe(void)
+ {
+ 	int enabled = 1;
++#if defined(ARM64_BOARD_CONFIG_J6LTE)
++	/* Exynos 7870 touch uses different I2C/PMIC wiring: keep the A5 ZT7538
++	 * probe off until the J6 controller is identified from the live DTB. */
++	printf("J6LTE: skipping A5XELTE touch probe\n");
++	return;
++#endif
+ 	int log_contacts = 0;
+ 	int bus_trial = 0;

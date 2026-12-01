@@ -12,6 +12,7 @@ board-target patch at the end.
 | `0082`–`0128` | a5xelte | 4 KiB entry/user VA, ARMv8-A board, GICv2, A53 codegen/timer, eMMC GPT root, DECON console, diagnostics |
 | `0200`–`0345` | herolte | Samsung boot flow, mature launchd→SpringBoard userland, display/Wi-Fi/GPU work |
 | `0400` | **this port** | `J6LTE` machine config, pexpert header overrides, build plumbing, private config placeholder |
+| `0401` | **this port** | Disables the A5-specific GPIO-key and ZT7538 touch probes when `J6LTE` is selected, so no Exynos 7580 addresses are touched on the J6 |
 
 `0400` deliberately defines both `ARM64_BOARD_CONFIG_A5XELTE` and
 `ARM64_BOARD_CONFIG_J6LTE`, so the Exynos hardware code from `0082`–`0128`

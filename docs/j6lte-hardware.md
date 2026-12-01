@@ -69,8 +69,13 @@ registers relative to it, like the a5xelte builder:
 
 * GICD: `0x004E1000`, GICC: `0x004E2000` (J6-specific — a5xelte used `0x0C01000`).
 * Mali: `0x01400000`.
-* eMMC node keeps the absolute `0x13540000` window.
+* eMMC node keeps the absolute `0x13540000` window. The node is named
+  `a5xelte-emmc` because `bsd/dev/a5xelte_emmc.c` looks it up by that name;
+  likewise the console framebuffer node is `a5xelte-fbcon`. These are driver
+  interface names, not claims that the J6 has A5 hardware.
 * `virtual-timer-intid = 27`, CPU `timebase-frequency = 26000000`.
+* The A5 GPIO/touch probes are disabled for `J6LTE` by patch `0401` until the
+  J6 touch controller is identified from its own DTB.
 * The iOS identity stays iPhone X (`D22AP` / `iPhone10,3`) so the stock 16.7.16
   userland matches; the panel presented to UIKit still needs a size decision
   (720×1480 native vs a scaled iPhone canvas).

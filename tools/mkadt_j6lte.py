@@ -55,7 +55,7 @@ def _next_phandle(root):
     return max(seen, default=0) + 1
 
 
-def add_product_bits(root):
+def add_product_bits(root, canvas):
     """Nodes the iOS 16 userland expects (from the herolte builder)."""
     try:
         product = child(root, 'product')
@@ -65,6 +65,10 @@ def add_product_bits(root):
         product = mkadt.node('product', [('AAPL,phandle', mkadt.u32(_next_phandle(root)))])
         root.children.append(product)
     set_prop(product, 'artwork-display-gamut', mkadt.cstr('sRGB'))
+    # The panel is 720x1480; present it at @2x so UIKit sees a 360x740 class
+    # instead of the donor's 1125x2436 @3x (which would scale badly).
+    set_prop(product, 'artwork-device-subtype', mkadt.u32(canvas[1]))
+    set_prop(product, 'artwork-scale-factor', mkadt.u32(2))
     handle = _next_phandle(root)
     if not any(c.prop('name') == mkadt.cstr('haptics') for c in product.children):
         product.children.append(mkadt.node('haptics', [
@@ -111,6 +115,7 @@ def build(dram, canvas=CANVAS, boot_mpidr=0, userland=False, framebuffer=None,
     set_prop(chosen, 'firmware-version', mkadt.cstr('j6lte-entry'))
     set_prop(chosen, 'system-firmware-version', mkadt.cstr('j6lte-entry'))
     if userland:
+        set_prop(chosen, 'display-scale', mkadt.u32(2))
         # Synthetic locally administered addresses; never the phone's real ones.
         for name, last in (('wifi0', 1), ('bluetooth0', 2), ('ethernet0', 3)):
             set_prop(chosen, f'mac-address-{name}', bytes((0x02, 0x48, 0x45, 0x52, 0x4F, last)))
@@ -182,17 +187,20 @@ def build(dram, canvas=CANVAS, boot_mpidr=0, userland=False, framebuffer=None,
                      (mkadt.cstr('sweet-fbcon'), mkadt.cstr('sweet-ufs'))]
     if framebuffer is not None:
         base, width, height = framebuffer
-        root.children.append(mkadt.node('j6lte-fbcon', [
+        # Keep the donor's node name: pe_serial.c looks up 'a5xelte-fbcon'
+        # by name. It is an interface name, not a hardware claim.
+        root.children.append(mkadt.node('a5xelte-fbcon', [
             ('reg', mkadt.u64(base, width * height * 4)),
             ('width', mkadt.u32(width)),
             ('height', mkadt.u32(height)),
             ('stride', mkadt.u32(width * 4)),
         ]))
-    root.children.append(mkadt.node('j6lte-emmc', [
+    # bsd/dev/a5xelte_emmc.c looks up '/a5xelte-emmc' and checks reg == 0x13540000.
+    root.children.append(mkadt.node('a5xelte-emmc', [
         ('reg', mkadt.u64(EMMC_PA, 0x2000)),
     ]))
     if userland:
-        add_product_bits(root)
+        add_product_bits(root, canvas)
     return root
 
 

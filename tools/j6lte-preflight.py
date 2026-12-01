@@ -201,6 +201,18 @@ def cell(node, key, index=0):
     return _be32(value, index * 4)
 
 
+def find_compatible(root, token):
+    """First node whose compatible string contains token, searched depth-first."""
+    found = []
+    def walk(node):
+        if token in (node.string('compatible') or ''):
+            found.append(node)
+        for kid in node.children:
+            walk(kid)
+    walk(root)
+    return found[0] if found else None
+
+
 def reg_ranges(node, address_cells, size_cells):
     """Decode a `reg` property with arbitrary address/size cell widths."""
     raw = node.prop('reg') or b''
@@ -252,7 +264,8 @@ def report(boot, chip):
     for addr, size in reserved[:16]:
         add(f'  reserve {addr:#x}..{addr + size:#x} ({size:#x})')
 
-    gic = root.find('interrupt-controller') or root.find('gic')
+    gic = (find_compatible(root, 'gic-400') or find_compatible(root, 'cortex-a15-gic')
+           or root.find('gic') or root.find('interrupt-controller'))
     if gic:
         reg = gic.prop('reg') or b''
         cells = [struct.unpack_from('>I', reg, i)[0] for i in range(0, len(reg) - 3, 4)]
