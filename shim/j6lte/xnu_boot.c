@@ -85,6 +85,10 @@ static uintptr_t align_page(uintptr_t value)
 /* Returns entry PA or zero. Status is kept in reserved RAM for TWRP. */
 uintptr_t a5_prepare_xnu(uintptr_t fdt, volatile uint64_t *log, uintptr_t image_base)
 {
+    /* Draw early diagnostics on the bootloader-owned framebuffer so the
+     * screen reports how far the loader got even if XNU later hangs. */
+    a5_display_console_start(log);
+
     uint64_t rd_start, rd_end;
     int appended = 0;
     log[10] = (uint64_t)-1;

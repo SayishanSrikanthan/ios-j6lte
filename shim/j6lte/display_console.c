@@ -286,8 +286,9 @@ int a5_display_console_start(volatile uint64_t *log)
     wr(DECON + INTCON1, 7);
     log[DISP_STATE] = 3;
     if (!dsim_handoff()) return -6;
-    static const uint8_t column[] = {0x2a, 0, 0, 0x04, 0x37};
-    static const uint8_t page[] = {0x2b, 0, 0, 0x07, 0x7f};
+    /* J6 panel window: 720x1480 = 0x2d0 x 0x5c8. */
+    static const uint8_t column[] = {0x2a, 0, 0, 0x02, 0xd0};
+    static const uint8_t page[] = {0x2b, 0, 0, 0x05, 0xc8};
     if (!dcs_long(column, sizeof(column))) return -7;
     if (!dcs_long(page, sizeof(page))) return -8;
     uint8_t address_mode;
@@ -314,7 +315,7 @@ int a5_display_console_start(volatile uint64_t *log)
     wr(DECON + OFFSET_X, 0);
     wr(DECON + OFFSET_Y, 0);
     wr(DECON + OSD_A, 0);
-    wr(DECON + OSD_B, (1079U << 13) | 1919U);
+    wr(DECON + OSD_B, (719U << 13) | 1479U);
     wr(DECON + OSD_C, 0);
     wr(DECON + OSD_D, 0xffffffU);
     wr(DECON + WIN_MAP0, 0);
