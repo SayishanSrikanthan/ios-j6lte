@@ -83,6 +83,20 @@ image is backed up in `backup/BOOT.img`
 (sha256 `9405987cd6a8d32ed3757c12da5c0009fb24d8703b4be93d89f410681979c542`).
 Recommended first step is the probe candidate, then read the ramoops/TWRP log.
 
+### Probe trial, 2026-12-02 — inconclusive
+
+`probe-candidate.img` was written to BOOT p10 after readback verification. On
+reboot the phone stuck on the Samsung logo and did not return on ADB or
+fastboot; the user forced TWRP with Power+Volume Up. Recovery logs
+(`/proc/last_kmsg`, `/sys/fs/pstore/pmsg-ramoops-0`) contain **no `A5XNU001`
+marker**: the probe writes to `0x469ff000`, outside this phone's ramoops
+(`0x46e00000` + 0x200000), and its Exynos7580 PMU reset sequence does not apply
+to the J6. No diagnostic was lost from the phone's data — only BOOT was
+overwritten, and the stock image remains in `backup/BOOT.img`.
+
+Next trial should be the XNU loader candidate, with the user observing the
+screen (as the donor projects do with phone photos), then forcing recovery.
+
 ## Phase 0 — host preparation (no device write)
 
 | # | Step | Expected evidence | Status |
