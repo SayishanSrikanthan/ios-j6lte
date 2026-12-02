@@ -116,6 +116,22 @@ built the new loader. Repacked candidate:
 It keeps the stock ramdisk (873,554 B) and appends the payload to the kernel
 slot. Not yet written to BOOT.
 
+### Diagnostic trial, 2026-12-02 — no visible output
+
+`boot-candidate3.img` (sha256 `6ca48487…`) written and readback-verified. Screen
+showed only the Samsung logo; no diagnostic text/colors from the loader's
+framebuffer console. Phone did not return on ADB; user forced TWRP. Recovery
+logs contain no `A5XELTE`/`DECON`/`XNU` markers — the loader's framebuffer
+console may not be reaching the panel, or the panel parameters (DSI
+column/page commands, window sizes) are still incorrect for the J6's
+720x1480 panel. The log buffer at `0x46f9f000` is inaccessible without
+`/dev/mem`.
+
+Next step: add longer delays and more visible diagnostics (colored full-screen
+bars before/after each loader stage) so the user can see progress on the
+panel. Consider also verifying the DSI column/page commands and window
+configuration against the J6 panel's timing.
+
 ## Phase 0 — host preparation (no device write)
 
 | # | Step | Expected evidence | Status |
