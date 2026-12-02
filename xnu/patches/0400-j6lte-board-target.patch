@@ -192,9 +192,8 @@ diff --git a/pexpert/pexpert/arm64/A5XELTE.h b/pexpert/pexpert/arm64/A5XELTE.h
 index a3b4772..7b19eaf 100644
 --- a/pexpert/pexpert/arm64/A5XELTE.h
 +++ b/pexpert/pexpert/arm64/A5XELTE.h
-@@ -10,7 +10,20 @@
+@@ -10,6 +10,21 @@
  #define SWEET                         1
- #define SWEET_SMP_MAX_CPUS            1
  
  /* Firmware scanout buffer and the earliest XNU marker (physical). */
 -#if defined(ARM64_BOARD_CONFIG_HEROLTE)
@@ -202,6 +201,7 @@ index a3b4772..7b19eaf 100644
 +/* Values come from the J6's own BOOT DTB; see tools/j6lte-preflight.py. */
 +#include <pexpert/arm64/j6lte_config.h>
 +#define J6LTE                         1
++#define SWEET_SMP_MAX_CPUS            1
 +#define A5XELTE_FB_PA                 J6LTE_FB_PA
 +#define A5XELTE_FB_WIDTH              J6LTE_FB_WIDTH
 +#define A5XELTE_FB_HEIGHT             J6LTE_FB_HEIGHT
@@ -210,6 +210,7 @@ index a3b4772..7b19eaf 100644
 +#define A5XELTE_FB_TEXT_SCALE         2
 +#define A5XELTE_FB_DOT_PITCH          294   /* 720 px across 5.6 inches */
 +#define A5XELTE_MARKER_PA             J6LTE_MARKER_PA
++#define A5XELTE_BOOT_MPIDR            0
 +#define J6LTE_VTIMER_INTID            27
 +#elif defined(ARM64_BOARD_CONFIG_HEROLTE)
  /* Galaxy S7 SM-G930F: S-Boot leaves DECON_F scanning out this buffer. */

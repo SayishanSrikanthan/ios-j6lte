@@ -10,7 +10,7 @@ Usage:
   j6lte-preflight.py --self-test
   j6lte-preflight.py STOCK_BOOT --report REPORT [--chip 7870]
   j6lte-preflight.py STOCK_BOOT --emit-config --dram-base 0x... --dram-size 0x... \
-      --marker-pa 0x... [--fb-base 0x...] [--chip 7870] \
+      --marker-pa 0x... [--fb-base 0x...] [--initrd-base 0x... --initrd-size 0x...] \
       [--output dxb/xnu/pexpert/pexpert/arm64/j6lte_config.h] [--force]
 """
 import argparse
@@ -153,7 +153,9 @@ def parse_boot(boot):
     if dt_off + dt_size > len(boot):
         raise ValueError('BOOT image is truncated')
     return {
-        'kernel_addr': kernel_addr, 'ramdisk_addr': ramdisk_addr,
+        'kernel_addr': kernel_addr, 'kernel_size': kernel_size,
+        'ramdisk_addr': ramdisk_addr, 'ramdisk_size': ramdisk_size,
+        'dt_size': dt_size,
         'tags_addr': tags_addr, 'page': page,
         'cmdline': boot[64:576].split(b'\0', 1)[0].decode('utf-8', 'replace'),
         'dt': boot[dt_off:dt_off + dt_size],
@@ -237,8 +239,9 @@ def report(boot, chip):
     add = out.append
     add(f'sha256={hashlib.sha256(boot).hexdigest()}')
     add(f'boot_page={info["page"]} boot_cmdline={info["cmdline"]!r}')
-    add(f'kernel_addr={info["kernel_addr"]:#x} ramdisk_addr={info["ramdisk_addr"]:#x} '
-        f'tags_addr={info["tags_addr"]:#x}')
+    add(f'kernel_addr={info["kernel_addr"]:#x} kernel_size={info["kernel_size"]}')
+    add(f'ramdisk_addr={info["ramdisk_addr"]:#x} ramdisk_size={info["ramdisk_size"]} '
+        f'tags_addr={info["tags_addr"]:#x} dt_size={info["dt_size"]}')
     add(f'DTBH version={version} chip={entry[0]} platform={entry[1]:#x} '
         f'subtype={entry[2]:#x} hw_rev={entry[3]}..{entry[4]}')
     add(f'DTBH fdt_off={entry[5]:#x} fdt_size={entry[6]:#x}')
@@ -300,9 +303,10 @@ def report(boot, chip):
 def discovered(root, args):
     """Collect build-time values, refusing to guess anything unverifiable."""
     chosen = root.find('chosen')
-    initrd_start = chosen.u64('linux,initrd-start') if chosen else None
-    initrd_size = 0
-    if chosen:
+    initrd_start = args.initrd_base
+    initrd_size = args.initrd_size or 0
+    if initrd_start is None and chosen:
+        initrd_start = chosen.u64('linux,initrd-start')
         start, end = chosen.u64('linux,initrd-start'), chosen.u64('linux,initrd-end')
         if start is not None and end is not None and end > start:
             initrd_size = end - start
@@ -441,6 +445,9 @@ def main():
     parser.add_argument('--dram-base', type=lambda v: int(v, 0))
     parser.add_argument('--dram-size', type=lambda v: int(v, 0))
     parser.add_argument('--marker-pa', type=lambda v: int(v, 0))
+    parser.add_argument('--initrd-base', type=lambda v: int(v, 0),
+                        help='live chosen:linux,initrd-start (bootloader patches the DTB)')
+    parser.add_argument('--initrd-size', type=lambda v: int(v, 0))
     parser.add_argument('--fb-base', type=lambda v: int(v, 0))
     parser.add_argument('--fb-width', type=int, default=720)
     parser.add_argument('--fb-height', type=int, default=1480)

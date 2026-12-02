@@ -20,12 +20,40 @@ EFS/TWRP backup location (off phone, private): ______________.
 | Filesystem sizes (`df`) | SYSTEM 3.6 G (98% full), USERDATA 24 G (997 M used), CACHE 291 M |
 | Consequence | Boot.img/DTB cannot be read from stock Android; rooted recovery is required. USERDATA is large enough for a staged iOS root. |
 
+### Recovery evidence, 2026-12-01 (root ADB in TWRP)
+
+| Item | Observation |
+| --- | --- |
+| adb identity in recovery | `uid=0(root)`, context `u:r:su:s0`; `/dev/block/by-name` is at `/dev/block/platform/13540000.dwmmc0/by-name` |
+| Partition sizes (`/proc/partitions`, 1 KiB blocks) | BOOT=p10 32768 (32 MiB), RECOVERY=p11 38912, EFS=p3 20480, SYSTEM=p18 3891200, USERDATA=p26 25288704 (~24 GiB) |
+| Backups pulled | EFS, CPEFS, CP_DEBUG, DTBO, BOOT, RECOVERY, MISC, NAD_FW, NAD_REFER, OMR, PARAM, PERSISTENT, m9kefs1-3 — `backup/*.img`, hashes printed by `tools/j6lte-pull-partitions.py` |
+| Stock BOOT hash | `9405987cd6a8d32ed3757c12da5c0009fb24d8703b4be93d89f410681979c542` |
+| Boot header | page 2048, kernel 18,086,936 B @ `0x10008000`, ramdisk 873,554 B @ `0x11000000`, tags `0x10000100`, DT 251,904 B |
+| DTBH | version 2, chip 7870, platform `0x50a6`, subtype `0x217584da`, hw_rev `0..1`, FDT at `0x800`, size `0x1e800` |
+| DTB model | `Samsung J6 LTE OPEN rev00 board based on Exynos7870` |
+| Memory nodes | `0x40000000..0x7d800000` (~988 MiB) and `0x80000000..0xc0000000` (1 GiB) → **2 GB RAM variant** |
+| GIC/timer/CPUs | GICD `0x104E1000`, GICC `0x104E2000`; timer 26 MHz, virtual PPI 11; 8 A53, MPIDR `0..3` and `0x100..0x103` |
+| Storage/display MMIO | dwmmc0 `0x13540000`, Mali `0x11400000`, DECON `0x14830000`, DSIM `0x14800000` |
+| Gaps | no `simple-framebuffer` node and no reserved-memory entries in the stock DTB |
+
+### Live-DT / kernel-cmdline evidence, 2026-12-01
+
+| Item | Observation |
+| --- | --- |
+| Live DTB model | `Samsung J6 LTE OPEN rev03 ...` (rev00 in the boot.img DTB — bootloader patches it) |
+| Live RAM | `0x40000000` + `0x3d800000` (~988 MiB) and `0x80000000` + `0x80000000` (2 GiB) → ~3 GiB total; `androidboot.dram_info=...,3G` |
+| Live initrd | `chosen:linux,initrd-start=0x43000000`, end `0x43ab8054` (size `0xab8054`) — differs from the boot header's `0x11000000` |
+| Framebuffer | kernel cmdline `s3cfb.bootloaderfb=0x67000000`; fb sysfs: 720x1480, stride 2880, virtual 720x2960 |
+| Chosen XNU window | `0x90000000` + `0x20000000` (512 MiB), above the CMA reservations seen in dmesg |
+| Chosen marker PA | `0x46f9f000`, one page inside `auto_summary_log=0x10000@0x46f90000` (Android debug RAM, unused by XNU) |
+| Private config | generated `pexpert/pexpert/arm64/j6lte_config.h` (gitignored) with all values above |
+
 ## Phase 0 — host preparation (no device write)
 
 | # | Step | Expected evidence | Status |
 | --- | --- | --- | --- |
-| 0.1 | Back up EFS, modem, persist, BOOT, RECOVERY, vbmeta | hashes + private path | pending |
-| 0.2 | Extract stock BOOT/DTBH; run `j6lte-preflight.py --report` | report with this phone's DTB values | pending |
+| 0.1 | Back up EFS, modem, persist, BOOT, RECOVERY, vbmeta | hashes + private path | done 2026-12-01 (critical partitions in `backup/`; no `vbmeta` partition on this device) |
+| 0.2 | Extract stock BOOT/DTBH; run `j6lte-preflight.py --report` | report with this phone's DTB values | done 2026-12-01 (`docs/j6lte-hardware-report.txt`) |
 | 0.3 | Confirm 4 KiB granules (TGran4 present, TGran16 absent) | EL1 `ID_AA64MMFR0_EL1` capture | pending |
 | 0.4 | Emit private `j6lte_config.h` | file outside Git | pending |
 | 0.5 | Read GPT: partition numbers/sizes for BOOT, SYSTEM, USERDATA | sector ranges + CRCs | partial — names/paths and `df` sizes recorded 2026-12-01; sector ranges/CRCs still need rooted recovery |

@@ -47,14 +47,18 @@ before use. Do not copy a donor phone's value into an ADT or header.
 
 ## Values that must come from the live DTB
 
-* **Physical DRAM ranges and holes.** Exynos 7870 starts DRAM near
-  `0x80000000` and reserves firmware/TIMA/multimedia regions. Choose an
-  isolated XNU window from the phone's `memory@` and `reserved-memory` nodes;
-  never assume the S7's or A5's window.
-* **Framebuffer physical base, width, height and stride.** S-Boot/DECON leaves
-  a scanout buffer. Read it from the live DTB (`simple-framebuffer`,
-  `reserved-memory`, DECON window registers) and put it in the private
-  `j6lte_config.h`. The port ships no guess for this.
+* **Physical DRAM ranges and holes.** The boot.img DTB is stale. On the
+  measured SM-J600G the live DT has `0x40000000`+`0x3d800000` and
+  `0x80000000`+`0x80000000` (~3 GiB). CMA reservations in dmesg occupy roughly
+  `0x80000000`..`0x89800000`; an isolated XNU window of `0x90000000`+`0x20000000`
+  was chosen. Re-check against your own phone before booting a kernel.
+* **Framebuffer physical base, width, height and stride.** The stock kernel
+  command line contains `s3cfb.bootloaderfb=0x67000000`; sysfs reports
+  720x1480, stride 2880, virtual 720x2960. These values are in the private
+  `j6lte_config.h`; no framebuffer node exists in the stock DTB.
+* **initrd range.** The bootloader patches it to `0x43000000`..`0x43ab8054`,
+  not the `0x11000000` in the BOOT header. Use `tools/j6lte-read-live-dt.py`
+  to confirm on your device.
 * **initrd / payload range.** `chosen:linux,initrd-start/end` in the stock BOOT
   DTB tells the loader where the `SWEETXNU` payload sits.
 * **Partition numbers and sizes.** Read GPT CRCs and ranges; the J6's USERDATA

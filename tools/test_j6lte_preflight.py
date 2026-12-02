@@ -44,6 +44,7 @@ def main():
         assert expected in text, (expected, text)
     args = argparse.Namespace(dram_base=0x80000000, dram_size=0x40000000,
                               marker_pa=0xBFFFF100, fb_base=None,
+                              initrd_base=None, initrd_size=None,
                               fb_width=720, fb_height=1480)
     values = p.discovered(parsed[3], args)
     assert values['J6LTE_FB_PA'] == 0xE0000000, values
