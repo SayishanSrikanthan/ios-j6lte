@@ -199,7 +199,7 @@ index a3b4772..7b19eaf 100644
 -#if defined(ARM64_BOARD_CONFIG_HEROLTE)
 +#if defined(ARM64_BOARD_CONFIG_J6LTE)
 +/* Values come from the J6's own BOOT DTB; see tools/j6lte-preflight.py. */
-+#include "j6lte_config.h"
++/* J6LTE_CONFIG_DEFINES */
 +#define J6LTE                         1
 +#define SWEET_SMP_MAX_CPUS            1
 +#define A5XELTE_FB_PA                 J6LTE_FB_PA
@@ -215,15 +215,3 @@ index a3b4772..7b19eaf 100644
 +#elif defined(ARM64_BOARD_CONFIG_HEROLTE)
  /* Galaxy S7 SM-G930F: S-Boot leaves DECON_F scanning out this buffer. */
  #define HEROLTE                       1
-diff --git a/pexpert/pexpert/arm64/j6lte_config.h b/pexpert/pexpert/arm64/j6lte_config.h
-new file mode 100644
-index 0000000..6ec4d31
---- /dev/null
-+++ b/pexpert/pexpert/arm64/j6lte_config.h
-@@ -0,0 +1,6 @@
-+#error "J6LTE: generate pexpert/pexpert/arm64/j6lte_config.h with tools/j6lte-preflight.py --emit-config before building"
-+/* Placeholder replaced by the private, gitignored generated header:
-+ *   J6LTE_DRAM_BASE/SIZE, J6LTE_INITRD_BASE/SIZE, J6LTE_FB_PA/WIDTH/HEIGHT/
-+ *   STRIDE/BLOCKS and J6LTE_MARKER_PA.
-+ * The build workflow writes this file from explicit J6LTE inputs. */
-+#define J6LTE_BOARD_CONFIG_PLACEHOLDER 1

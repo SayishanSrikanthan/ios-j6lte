@@ -131,7 +131,28 @@ def main():
         check = subprocess.run(['git', 'apply', '--check', str(PATCH)],
                                cwd=tree, capture_output=True, text=True)
         assert check.returncode == 0, (check.stdout, check.stderr)
-        print('test OK: 0400 applies cleanly to the post-donor context')
+
+        # Simulate the CI injection and re-check the patch.
+        text = PATCH.read_text(encoding='utf-8')
+        marker = '+/* J6LTE_CONFIG_DEFINES */'
+        assert marker in text
+        values = [
+            ('J6LTE_DRAM_BASE', '0x90000000'), ('J6LTE_DRAM_SIZE', '0x20000000'),
+            ('J6LTE_INITRD_BASE', '0x43000000'), ('J6LTE_INITRD_SIZE', '0xab8054'),
+            ('J6LTE_FB_PA', '0x67000000'), ('J6LTE_FB_WIDTH', '720'),
+            ('J6LTE_FB_HEIGHT', '1480'), ('J6LTE_MARKER_PA', '0x46f9f000'),
+            ('J6LTE_FB_STRIDE', '0xb40'), ('J6LTE_FB_BLOCKS', '3'),
+        ]
+        defines = '\n'.join('+#define %s %s' % kv for kv in values)
+        text = text.replace(marker, defines)
+        text = text.replace('@@ -10,6 +10,21 @@',
+                            '@@ -10,6 +10,%d @@' % (21 + len(values) - 1))
+        injected = tree / '0400-injected.patch'
+        injected.write_text(text, encoding='utf-8')
+        check = subprocess.run(['git', 'apply', '--check', str(injected)],
+                               cwd=tree, capture_output=True, text=True)
+        assert check.returncode == 0, (check.stdout, check.stderr)
+        print('test OK: 0400 applies cleanly, with and without CI value injection')
 
 
 if __name__ == '__main__':

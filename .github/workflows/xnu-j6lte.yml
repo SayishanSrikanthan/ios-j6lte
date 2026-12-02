@@ -90,7 +90,7 @@ jobs:
           from pathlib import Path
           p = Path('xnu/patches/0400-j6lte-board-target.patch')
           text = p.read_text(encoding='utf-8')
-          marker = '#error "J6LTE: generate pexpert/pexpert/arm64/j6lte_config.h with tools/j6lte-preflight.py --emit-config before building"'
+          marker = '/* J6LTE_CONFIG_DEFINES */'
           assert ('+' + marker) in text, '0400 placeholder changed'
           values = [
               ('J6LTE_DRAM_BASE', os.environ['DRAM_BASE']),
@@ -110,7 +110,9 @@ jobs:
           ]
           defines = '\n'.join('+#define %s %s' % kv for kv in values)
           text = text.replace('+' + marker, defines)
-          text = text.replace('@@ -0,0 +1,6 @@', '@@ -0,0 +1,%d @@' % (5 + len(values)))
+          # The A5XELTE.h hunk grows by len(values)-1 lines.
+          text = text.replace('@@ -10,6 +10,21 @@',
+                              '@@ -10,6 +10,%d @@' % (21 + len(values) - 1))
           p.write_text(text, encoding='utf-8')
           print('injected %d J6LTE config values' % len(values))
           if any(v in ('0x0', '0') for k, v in values[:4]):

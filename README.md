@@ -49,8 +49,10 @@ the Exynos hardware code is reused; J6-specific values override it.
   initrd range, GIC, CPU topology, timer and display nodes, and can emit the
   private `j6lte_config.h` the kernel build requires.
 * `xnu/patches/0400-j6lte-board-target.patch` — the `J6LTE` machine config,
-  pexpert header and build plumbing; `0401-j6lte-disable-a5-input.patch` keeps
-  the Exynos 7580 GPIO/touch probes off the J6.
+  pexpert header overrides and build plumbing. The CI workflow injects the
+  device-specific values directly into this patch (no generated header is
+  needed); `0401-j6lte-disable-a5-input.patch` keeps the Exynos 7580 GPIO/touch
+  probes off the J6.
 * `shim/j6lte/` — the 4 KiB Samsung loader, copied from `shim/a5xelte/`.
 * `docs/` — hardware map, donor migration map, staged bring-up plan and HOWTO.
 * `J6LTE_PROGRESS.md` — the evidence ledger. **Nothing there is a device result

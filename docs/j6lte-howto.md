@@ -42,13 +42,17 @@ gh run download RUN_ID -R YOU/ios-j6lte -n xnu-j6lte-kernel -D xnu/out
 The workflow injects those values into patch `0400` before applying the series,
 then builds with `-mcpu=cortex-a53 -march=armv8-a+crypto`. Verify the output has
 no LSE atomics. Record the run ID and SHA-256 in `J6LTE_PROGRESS.md`. For a
-flashable kernel, rebuild locally with the real private header. Generate it
-straight into the local build tree:
+flashable kernel, rebuild locally with the real values: replace the
+`/* J6LTE_CONFIG_DEFINES */` marker in `xnu/patches/0400-j6lte-board-target.patch`
+with `#define` lines for `J6LTE_DRAM_BASE/SIZE`, `J6LTE_INITRD_BASE/SIZE`,
+`J6LTE_FB_PA/WIDTH/HEIGHT/STRIDE/BLOCKS` and `J6LTE_MARKER_PA` (the CI workflow
+shows the exact transformation). `tools/j6lte-preflight.py --emit-config` can
+still record those values as a private header for reference:
 
 ```
 python3 tools/j6lte-preflight.py backup/boot.img --emit-config \
-  --dram-base 0x... --dram-size 0x... --marker-pa 0x... \
-  --output dxb/xnu/pexpert/pexpert/arm64/j6lte_config.h --force
+  --dram-base 0x... --dram-size 0x... --marker-pa 0x... --fb-base 0x... \
+  --initrd-base 0x... --initrd-size 0x... --force
 ```
 
 ## 4. Build the ADT and payload
