@@ -63,12 +63,25 @@ produced `kernel.development.j6lte` SHA-256
 (17,163,240 bytes). Build hashes differ between runs (timestamps), so verify
 the artifact you actually flash.
 
+### Candidates packed (host-only, 2026-12-02)
+
+Loader build CI run `46794358921`: `probe4k-Image` sha256
+`deac99548d2eb10cf6d77d3a47265ae7acb2ceda74a41a8ee6aa0329f8b1c040`,
+`xnu-boot-Image` sha256 `11bd80c471fd02247fe1813320e2dc779a4c834dddda46888717cb4b5a34ef39`.
+
+Packed from the real `backup/BOOT.img` (both keep the stock DTBH):
+
+| Candidate | Size | SHA-256 | Purpose |
+| --- | --- | --- | --- |
+| `out/probe-candidate.img` | 1,148,944 | `af115a33791a7e41a055dfede1acaa9764de6404e606b248d002a9d64d62923b` | Safer first trial: 4 KiB MMU probe, requests TWRP reboot |
+| `out/boot-candidate.img` | 16,832,528 | `5b3202278f184b5ec5e6ba2d4e4f9a4183b8ec9e79da93d3ba4fe6c32cd086dc` | XNU loader + entry ADT + kernel payload |
+
 ### Next gate before any BOOT write
 
-Build the 4 KiB Samsung loader from `shim/j6lte/`, generate the entry ADT and
-`SWEETXNU` payload, pack a candidate with `tools/j6lte-pack-boot.py`, and verify
-its size/header/hash. Writing BOOT p10 is destructive and needs explicit user
-approval; the stock image is backed up in `backup/BOOT.img`.
+Writing BOOT p10 is destructive and needs explicit user approval; the stock
+image is backed up in `backup/BOOT.img`
+(sha256 `9405987cd6a8d32ed3757c12da5c0009fb24d8703b4be93d89f410681979c542`).
+Recommended first step is the probe candidate, then read the ramoops/TWRP log.
 
 ## Phase 0 — host preparation (no device write)
 
