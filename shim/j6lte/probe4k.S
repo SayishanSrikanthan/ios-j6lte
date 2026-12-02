@@ -34,7 +34,7 @@ entry:
     mrs x21, sctlr_el1
     tbnz x21, #0, halt       /* MMU must be off */
     /* The proven Linux wrapper uses this last 4 KiB of reserved log_kernel. */
-    mov x13, #0x469f0000
+    mov x13, #0x46f90000
     add x13, x13, #0xf000
     mov x14, x13
     add x15, x13, #4096
@@ -83,7 +83,7 @@ zero:
     adr x14, a5_probe_stack_top
     mov sp, x14
     bl a5_enable_4k
-    mov x13, #0x469f0000
+    mov x13, #0x46f90000
     add x13, x13, #0xf000
     cbnz x0, mmu_rejected
     mov x14, #4

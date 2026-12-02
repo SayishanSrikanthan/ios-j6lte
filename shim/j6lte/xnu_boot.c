@@ -83,7 +83,7 @@ static uintptr_t align_page(uintptr_t value)
 }
 
 /* Returns entry PA or zero. Status is kept in reserved RAM for TWRP. */
-uintptr_t a5_prepare_xnu(uintptr_t fdt, volatile uint64_t *log)
+uintptr_t a5_prepare_xnu(uintptr_t fdt, volatile uint64_t *log, uintptr_t image_base)
 {
     uint64_t rd_start, rd_end;
     int appended = 0;
@@ -92,9 +92,9 @@ uintptr_t a5_prepare_xnu(uintptr_t fdt, volatile uint64_t *log)
      * 16 MiB ramdisk ("invalid RAMDISK LENGTH"). Fall back to the FDT's
      * initrd range for a payload placed in the ramdisk slot. */
     extern char _start[], _image_end[];
-    uint64_t image_size = *(volatile uint64_t *)(uintptr_t)(_start + 16);
-    rd_start = (uintptr_t)_image_end;
-    rd_end = (uintptr_t)_start + image_size;
+    uint64_t image_size = *(volatile uint64_t *)(image_base + 16);
+    rd_start = image_base + ((uintptr_t)_image_end - (uintptr_t)_start);
+    rd_end = image_base + image_size;
     if (rd_end > rd_start && magic_ok((const char *)rd_start) && rd_end <= RAM_BASE)
         appended = 1;
     if (!appended && (!fdt || (fdt & 7) ||

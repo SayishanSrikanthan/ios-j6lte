@@ -22,7 +22,7 @@ entry:
     b.ne halt
     mrs x21, SCTLR_EL1
     tbnz x21, #0, halt
-    mov x13, #0x469f0000
+    mov x13, #0x46f90000
     add x13, x13, #0xf000
     mov x14, x13
     add x15, x13, #4096
@@ -43,8 +43,9 @@ zero_log:
     mov sp, x14
     mov x0, x19
     mov x1, x13
+    adr x2, _start              /* runtime physical base of this Image */
     bl a5_prepare_xnu
-    mov x13, #0x469f0000
+    mov x13, #0x46f90000
     add x13, x13, #0xf000
     cbz x0, fail
     mov x16, x0
