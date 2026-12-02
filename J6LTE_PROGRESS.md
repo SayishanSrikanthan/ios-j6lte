@@ -132,6 +132,23 @@ bars before/after each loader stage) so the user can see progress on the
 panel. Consider also verifying the DSI column/page commands and window
 configuration against the J6 panel's timing.
 
+### Diagnostic trial 2, 2026-12-02 — no visible color bars
+
+`boot-candidate4.img` (sha256 `6ca48487…`, same kernel, rebuilt loader with
+full-screen color-bar pause) written and readback-verified. Screen showed
+only the Samsung logo; no color bars, no diagnostic text. Phone stuck on
+logo; user forced TWRP. No diagnostic markers in `last_kmsg`/`pstore`.
+
+This suggests either:
+1. The framebuffer base/stride/geometry is still wrong for the J6 panel
+2. The DECON/DSI handoff sequence isn't matching the J6's panel timing
+3. The loader's display init is failing silently
+
+Next iteration: add even more visible pauses (longer delays, multiple
+color-bar cycles), verify DSI column/page commands against J6 panel
+specification (720x1480 MIPI DSI), and consider dumping DECON registers
+from the stock kernel to confirm the panel parameters.
+
 ## Phase 0 — host preparation (no device write)
 
 | # | Step | Expected evidence | Status |
