@@ -57,6 +57,19 @@ The only failing step was the LSE scan: its single hit was `ldumaxah` inside
 (`tools/j6lte-find-symbol.py`). The workflow scanner was fixed to ignore K256 as
 the donor does. This is a **compile/link result only** — no kernel has booted.
 
+Green confirmation run `46791341153` (all steps ✓, including the LSE check)
+produced `kernel.development.j6lte` SHA-256
+`b876f52b9c2857b1ab8a75d4cad0f69ac03a94c5667817b1ca66d81c5d170156`
+(17,163,240 bytes). Build hashes differ between runs (timestamps), so verify
+the artifact you actually flash.
+
+### Next gate before any BOOT write
+
+Build the 4 KiB Samsung loader from `shim/j6lte/`, generate the entry ADT and
+`SWEETXNU` payload, pack a candidate with `tools/j6lte-pack-boot.py`, and verify
+its size/header/hash. Writing BOOT p10 is destructive and needs explicit user
+approval; the stock image is backed up in `backup/BOOT.img`.
+
 ## Phase 0 — host preparation (no device write)
 
 | # | Step | Expected evidence | Status |
