@@ -97,6 +97,25 @@ overwritten, and the stock image remains in `backup/BOOT.img`.
 Next trial should be the XNU loader candidate, with the user observing the
 screen (as the donor projects do with phone photos), then forcing recovery.
 
+### XNU trial 1, 2026-12-02 — blocked by S-Boot
+
+Writing `boot-candidate.img` passed readback verification, but S-Boot displayed
+**"could not do normal boot. invalid RAMDISK LENGTH!"**: our 16.5 MB XNU payload
+was placed in the ramdisk slot. The user recovered to TWRP.
+
+Fix: the loader now accepts a payload **appended to the kernel Image** (as in
+the herolte port), the stock ramdisk is restored, and the J6 RAM window
+(`0x90000000`..`0xb0000000`), marker page (`0x46f9f000`) and panel geometry
+(720x1480, stride 2880) were corrected in `shim/j6lte/`. CI run `46796973096`
+built the new loader. Repacked candidate:
+
+| Candidate | Size | SHA-256 |
+| --- | --- | --- |
+| `out/boot-candidate2.img` | 17,709,072 | `988b7dd39d45a5abd4283bf5125a6f924a4f731fb4699991a3a0af62dd1728fd` |
+
+It keeps the stock ramdisk (873,554 B) and appends the payload to the kernel
+slot. Not yet written to BOOT.
+
 ## Phase 0 — host preparation (no device write)
 
 | # | Step | Expected evidence | Status |
