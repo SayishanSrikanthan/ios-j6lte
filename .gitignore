@@ -36,3 +36,6 @@ nvram.txt*
 
 # local CI logs
 build-failed*.log
+
+# Odin restore packages (device-specific)
+restore/
