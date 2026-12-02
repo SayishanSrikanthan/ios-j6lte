@@ -1,0 +1,27 @@
+diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -134,5 +134,23 @@
+ extern "C" volatile uint64_t herolte_screen_off_at;    /* bsd/dev/herolte_gpu.c (0330) */
+ extern "C" boolean_t mach_timer_coalescing_enabled;    /* osfmk/kern/timer_call.c, sysctl kern.timer_coalescing_enabled */
+ #endif
++#if defined(ARM64_BOARD_CONFIG_J6LTE) && !defined(ARM64_BOARD_CONFIG_HEROLTE)
++/* The Note FE / S7 GPU helpers live in herolte_gpu.c, which is not built for
++ * J6LTE (the J6 has a Mali-T830, not the T880). The display code still calls
++ * them unconditionally, so provide inert implementations. */
++static uint32_t sweet_fb_last_surface_id;
++extern "C" uint64_t sweet_fb_hold_until = 0;
++extern "C" volatile uint64_t herolte_screen_off_at = 0;
++extern "C" bool sweet_fb_last_surface(uint64_t *, unsigned, unsigned *, uint32_t *,
++    uint32_t *, uint32_t *, uint32_t *, uintptr_t *) { return false; }
++extern "C" int herolte_gpu_present_slot(uint32_t, uint64_t) { return -1; }
++extern "C" int herolte_gpu_present_map(uint32_t, const uint64_t *, unsigned) { return -1; }
++extern "C" bool herolte_gpu_present_draw(int, uint32_t, uint32_t, uint32_t, uint32_t) { return false; }
++extern "C" bool herolte_fb_two_buffers(void) { return false; }
++extern "C" void herolte_fb_primary(void) {}
++extern "C" bool notefe_zc_flip(uint64_t, uint32_t, uint32_t, uint32_t) { return false; }
++extern "C" void notefe_zc_off(void) {}
++extern "C" bool notefe_zc_active(void) { return false; }
++#endif
+ 
+ enum {

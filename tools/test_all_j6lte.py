@@ -11,6 +11,7 @@ TESTS = [
     'test_j6lte_pack.py',
     'test_j6lte_patch.py',
     'test_j6lte_patch_0401.py',
+    'test_j6lte_patch_0402.py',
     'test_j6lte_adt.py',
 ]
 

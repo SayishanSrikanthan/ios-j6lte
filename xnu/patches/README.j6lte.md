@@ -13,6 +13,7 @@ board-target patch at the end.
 | `0200`–`0345` | herolte | Samsung boot flow, mature launchd→SpringBoard userland, display/Wi-Fi/GPU work |
 | `0400` | **this port** | `J6LTE` machine config, pexpert header overrides, build plumbing, private config placeholder |
 | `0401` | **this port** | Disables the A5-specific GPIO-key and ZT7538 touch probes when `J6LTE` is selected, so no Exynos 7580 addresses are touched on the J6 |
+| `0402` | **this port** | Inert stubs for S7/Note FE GPU helpers referenced unconditionally by `SweetFramebuffer.cpp` (not built for the J6's Mali-T830) |
 
 `0400` deliberately defines both `ARM64_BOARD_CONFIG_A5XELTE` and
 `ARM64_BOARD_CONFIG_J6LTE`, so the Exynos hardware code from `0082`–`0128`
