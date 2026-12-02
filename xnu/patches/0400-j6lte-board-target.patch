@@ -199,7 +199,7 @@ index a3b4772..7b19eaf 100644
 -#if defined(ARM64_BOARD_CONFIG_HEROLTE)
 +#if defined(ARM64_BOARD_CONFIG_J6LTE)
 +/* Values come from the J6's own BOOT DTB; see tools/j6lte-preflight.py. */
-+#include <pexpert/arm64/j6lte_config.h>
++#include "j6lte_config.h"
 +#define J6LTE                         1
 +#define SWEET_SMP_MAX_CPUS            1
 +#define A5XELTE_FB_PA                 J6LTE_FB_PA
@@ -215,17 +215,6 @@ index a3b4772..7b19eaf 100644
 +#elif defined(ARM64_BOARD_CONFIG_HEROLTE)
  /* Galaxy S7 SM-G930F: S-Boot leaves DECON_F scanning out this buffer. */
  #define HEROLTE                       1
-diff --git a/pexpert/pexpert/arm64/Makefile b/pexpert/pexpert/arm64/Makefile
---- a/pexpert/pexpert/arm64/Makefile
-+++ b/pexpert/pexpert/arm64/Makefile
-@@ -18,5 +18,6 @@
- 	H13.h \
- 	VMAPPLE.h \
- 	BCM2837.h \
- 	SWEET.h \
--	A5XELTE.h
-+	A5XELTE.h \
-+	j6lte_config.h
 diff --git a/pexpert/pexpert/arm64/j6lte_config.h b/pexpert/pexpert/arm64/j6lte_config.h
 new file mode 100644
 index 0000000..6ec4d31
