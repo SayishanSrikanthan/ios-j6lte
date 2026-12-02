@@ -1,7 +1,7 @@
 diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
 --- a/iokit/Kernel/arm/SweetFramebuffer.cpp
 +++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
-@@ -134,5 +134,23 @@
+@@ -134,5 +134,34 @@
  extern "C" volatile uint64_t herolte_screen_off_at;    /* bsd/dev/herolte_gpu.c (0330) */
  extern "C" boolean_t mach_timer_coalescing_enabled;    /* osfmk/kern/timer_call.c, sysctl kern.timer_coalescing_enabled */
  #endif
@@ -22,6 +22,17 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +extern "C" bool notefe_zc_flip(uint64_t, uint32_t, uint32_t, uint32_t) { return false; }
 +extern "C" void notefe_zc_off(void) {}
 +extern "C" bool notefe_zc_active(void) { return false; }
++extern "C" void notefe_brightness_set(uint32_t, const char *) {}
++/* Wi-Fi/network bridge lives in the S7-only HAKIOS sources, not built for J6LTE. */
++extern "C" void SweetIOKitDaemonStandIn(void) {}
++extern "C" void SweetNetworkStackStart(void) {}
++extern "C" bool hakios_net_attach(const void *) { return false; }
++extern "C" void hakios_net_init(void) {}
++extern "C" void hakios_net_input(const void *, size_t) {}
++extern "C" void hakios_net_link_state(bool) {}
++extern "C" void hakios_sta_attach(const void *) {}
++extern "C" void hakios_sta_lost(int) {}
++extern "C" int hakios_sta_ask_join_standing(const void *) { return 0; }
 +#endif
  
  enum {

@@ -33,3 +33,6 @@ drop/
 network.txt
 bcmdhd_*
 nvram.txt*
+
+# local CI logs
+build-failed*.log
