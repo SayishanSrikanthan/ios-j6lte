@@ -89,18 +89,20 @@ uintptr_t a5_prepare_xnu(uintptr_t fdt, volatile uint64_t *log, uintptr_t image_
      * screen reports how far the loader got even if XNU later hangs. */
     a5_display_console_start(log);
 
-    /* Very visible pause: draw a full-screen color bar so the user knows
-     * the loader started and the framebuffer is reachable. */
+    /* Very visible color cycling - multiple full-screen color cycles with long pauses.
+     * This ensures the user can see the loader is alive even if panel timing is off. */
     volatile uint32_t *fb = (volatile uint32_t *)(uintptr_t)FB_BASE;
-    for (unsigned y = 0; y < FB_HEIGHT; ++y) {
-        uint32_t color = (y < FB_HEIGHT/3) ? 0xff0000ffU :
-                         (y < 2*FB_HEIGHT/3) ? 0xff00ff00U :
-                                                0xffff0000U;
-        for (unsigned x = 0; x < FB_WIDTH; ++x)
-            fb[y * FB_STRIDE/4 + x] = color;
+    for (int cycle = 0; cycle < 5; ++cycle) {
+        uint32_t colors[3] = {0xff0000ffU, 0xff00ff00U, 0xffff0000U};
+        for (int c = 0; c < 3; ++c) {
+            for (unsigned y = 0; y < FB_HEIGHT; ++y) {
+                for (unsigned x = 0; x < FB_WIDTH; ++x)
+                    fb[y * FB_STRIDE/4 + x] = colors[c];
+            }
+            clean_fb();
+            for (volatile int i = 0; i < 8000000; ++i) __asm__ volatile("" ::: "memory");
+        }
     }
-    clean_fb();
-    for (volatile int i = 0; i < 5000000; ++i) __asm__ volatile("" ::: "memory");
 
     uint64_t rd_start, rd_end;
     int appended = 0;
