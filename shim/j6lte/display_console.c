@@ -15,9 +15,10 @@
 #define MIF_CMU 0x10430000UL
 #define DISP_POWER 0x10464080UL
 #define FB_BASE 0x67000000UL
-#define FB_WIDTH 1080U
-#define FB_HEIGHT 1920U
-#define FB_STRIDE 4320U
+/* J6 panel: 720x1480 @2x, XRGB8888, stride 2880 (from live sysfs). */
+#define FB_WIDTH 720U
+#define FB_HEIGHT 1480U
+#define FB_STRIDE 2880U
 #define MAX_POLL 2000000U
 
 #define VIDCON0 0x0000U

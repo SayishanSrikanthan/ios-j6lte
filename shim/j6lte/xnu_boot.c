@@ -6,9 +6,11 @@
 #include "../fdt.h"
 #include "display_console.h"
 
-#define LOG_BASE 0x469ff000UL
-#define RAM_BASE 0x80000000UL
-#define RAM_END  0xa0000000UL
+/* J6LTE values from the live DT and the generated config: reserved marker
+ * page, and the isolated 512 MiB XNU window above the CMA reservations. */
+#define LOG_BASE 0x46f9f000UL
+#define RAM_BASE 0x90000000UL
+#define RAM_END  0xb0000000UL
 #define PAGE_SIZE 4096UL
 #define BOOT_LINE_LENGTH 608
 
@@ -84,13 +86,25 @@ static uintptr_t align_page(uintptr_t value)
 uintptr_t a5_prepare_xnu(uintptr_t fdt, volatile uint64_t *log)
 {
     uint64_t rd_start, rd_end;
+    int appended = 0;
     log[10] = (uint64_t)-1;
-    if (!fdt_chosen_u64(fdt, "linux,initrd-start", &rd_start) ||
+    /* Prefer a payload appended to this Image: the J6 S-Boot rejects a
+     * 16 MiB ramdisk ("invalid RAMDISK LENGTH"). Fall back to the FDT's
+     * initrd range for a payload placed in the ramdisk slot. */
+    extern char _start[], _image_end[];
+    uint64_t image_size = *(volatile uint64_t *)(uintptr_t)(_start + 16);
+    rd_start = (uintptr_t)_image_end;
+    rd_end = (uintptr_t)_start + image_size;
+    if (rd_end > rd_start && magic_ok((const char *)rd_start) && rd_end <= RAM_BASE)
+        appended = 1;
+    if (!appended && (!fdt || (fdt & 7) ||
+        !fdt_chosen_u64(fdt, "linux,initrd-start", &rd_start) ||
         !fdt_chosen_u64(fdt, "linux,initrd-end", &rd_end) ||
-        rd_start < 0x40000000ULL || rd_end > RAM_END || rd_end <= rd_start)
+        rd_start < 0x40000000ULL || rd_end > RAM_END || rd_end <= rd_start))
         return 0;
     log[11] = rd_start;
     log[12] = rd_end;
+    log[15] = (uint64_t)appended;   /* 1 = payload appended to Image */
 
     const struct payload *p = (const struct payload *)(uintptr_t)rd_start;
     uint64_t length = rd_end - rd_start;
