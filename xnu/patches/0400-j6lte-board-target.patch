@@ -218,7 +218,7 @@ index a3b4772..7b19eaf 100644
 diff --git a/pexpert/pexpert/arm64/Makefile b/pexpert/pexpert/arm64/Makefile
 --- a/pexpert/pexpert/arm64/Makefile
 +++ b/pexpert/pexpert/arm64/Makefile
-@@ -20,5 +20,6 @@
+@@ -18,5 +18,6 @@
  	H13.h \
  	VMAPPLE.h \
  	BCM2837.h \
