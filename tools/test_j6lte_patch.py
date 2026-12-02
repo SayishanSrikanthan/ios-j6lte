@@ -109,6 +109,15 @@ def main():
             '#define A5XELTE_BOOT_MPIDR            0x0',
             '#endif', '', '#define ARM_ARCH_TIMER', '', '#endif', '',
         ]))
+        write(tree / 'pexpert/pexpert/arm64/Makefile', '\n'.join([
+            'export MakeInc_cmd=$(SRCROOT)/makedefs/MakeInc.cmd', '',
+            'PRIVATE_DATAFILES = boot.h', '',
+            'PRIVATE_KERNELFILES = \\', '\tAIC.h \\',
+            '\tapple_arm64_common.h \\', '\tapple_arm64_regs.h \\',
+            '\tvhe_disable.h \\', '\tboard_config.h \\', '\tboot.h \\',
+            '\tH13.h \\', '\tVMAPPLE.h \\', '\tBCM2837.h \\',
+            '\tSWEET.h \\', '\tA5XELTE.h', '',
+        ]))
         check = subprocess.run(['git', 'apply', '--check', str(PATCH)],
                                cwd=tree, capture_output=True, text=True)
         assert check.returncode == 0, (check.stdout, check.stderr)

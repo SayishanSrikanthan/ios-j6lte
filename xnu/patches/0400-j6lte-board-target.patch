@@ -215,6 +215,17 @@ index a3b4772..7b19eaf 100644
 +#elif defined(ARM64_BOARD_CONFIG_HEROLTE)
  /* Galaxy S7 SM-G930F: S-Boot leaves DECON_F scanning out this buffer. */
  #define HEROLTE                       1
+diff --git a/pexpert/pexpert/arm64/Makefile b/pexpert/pexpert/arm64/Makefile
+--- a/pexpert/pexpert/arm64/Makefile
++++ b/pexpert/pexpert/arm64/Makefile
+@@ -20,5 +20,6 @@
+ 	H13.h \
+ 	VMAPPLE.h \
+ 	BCM2837.h \
+ 	SWEET.h \
+-	A5XELTE.h
++	A5XELTE.h \
++	j6lte_config.h
 diff --git a/pexpert/pexpert/arm64/j6lte_config.h b/pexpert/pexpert/arm64/j6lte_config.h
 new file mode 100644
 index 0000000..6ec4d31
