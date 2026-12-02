@@ -1,0 +1,56 @@
+name: shim-j6lte
+
+# Host-only build of the 4 KiB Samsung loader for the Galaxy J6.
+# It never touches a phone and never packs or flashes a BOOT image.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [j6lte, main]
+    paths:
+      - "shim/j6lte/**"
+      - "shim/fdt.c"
+      - "shim/fdt.h"
+      - ".github/workflows/shim-j6lte.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install AArch64 cross toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
+          aarch64-linux-gnu-gcc --version | head -1
+          aarch64-linux-gnu-ld --version | head -1
+
+      - name: Build 4 KiB MMU probe
+        env:
+          CC: aarch64-linux-gnu-gcc
+          LD: aarch64-linux-gnu-ld
+          OBJCOPY: aarch64-linux-gnu-objcopy
+        run: sh shim/j6lte/build-probe4k.sh
+
+      - name: Build XNU loader
+        env:
+          CC: aarch64-linux-gnu-gcc
+          LD: aarch64-linux-gnu-ld
+          OBJCOPY: aarch64-linux-gnu-objcopy
+        run: sh shim/j6lte/build-xnu-boot.sh
+
+      - name: Collect
+        run: |
+          mkdir -p out
+          cp shim/j6lte/out4k/Image out/probe4k-Image
+          cp shim/j6lte/outxnu/Image out/xnu-boot-Image
+          (cd out && sha256sum * > SHA256SUMS)
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shim-j6lte-images
+          path: out/
+          if-no-files-found: error
