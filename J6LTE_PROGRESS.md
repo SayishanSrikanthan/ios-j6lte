@@ -48,6 +48,15 @@ EFS/TWRP backup location (off phone, private): ______________.
 | Chosen marker PA | `0x46f9f000`, one page inside `auto_summary_log=0x10000@0x46f90000` (Android debug RAM, unused by XNU) |
 | Private config | generated `pexpert/pexpert/arm64/j6lte_config.h` (gitignored) with all values above |
 
+### Kernel build, 2026-12-02 — BUILD SUCCESS (not a boot)
+
+CI run `46788911432` produced `kernel.development.j6lte`, SHA-256
+`2dd7abe9ab50f6d6915b5cdccc53eeb5dbaabd9707899c45e336bba74eedb349` (17,163,240 bytes).
+The only failing step was the LSE scan: its single hit was `ldumaxah` inside
+`K256`, a SHA-256 constant table, confirmed by parsing the Mach-O symbol table
+(`tools/j6lte-find-symbol.py`). The workflow scanner was fixed to ignore K256 as
+the donor does. This is a **compile/link result only** — no kernel has booted.
+
 ## Phase 0 — host preparation (no device write)
 
 | # | Step | Expected evidence | Status |
